@@ -15,3 +15,19 @@ h3{font-size:22px}small{font-size:14px}.muted,.page-heading p,.callout{font-size
 
 .product-reference{border:1px solid #efd8c6;border-radius:10px;background:#fffaf5;padding:18px;margin:18px 0}.product-reference p{font-size:16px;margin:10px 0}.product-reference>img{display:block;width:120px;height:120px;object-fit:contain;background:white;border:1px solid var(--border);border-radius:8px}.product-reference label{margin:0}.product-reference small{display:block}
 .browser-product-import{margin-top:24px;border-top:1px solid var(--border);padding-top:24px}.browser-product-import p,.browser-product-import li{font-size:16px}.browser-product-import li{margin-bottom:12px}.browser-product-import code{overflow-wrap:anywhere}.browser-product-import .import-description{white-space:pre-wrap;max-height:280px;overflow:auto}.browser-product-import small{display:block;margin-top:12px}
+
+/* Dark workspace palette. Product images and generated media retain their original colors. */
+:root{color-scheme:dark;--navy:#0b1220;--ink:#edf2fa;--muted:#a4b1c5;--border:#303e54;--surface:#162134;--raised:#1e2c42}
+body,.login{background:#0e1726;color:var(--ink)}
+header,.panel,.stat,.info-banner,.search,.toast,.floating-label{background:var(--surface);border-color:var(--border)}
+header strong{color:#d2dced}button,a.button{background:var(--raised);color:var(--ink);border-color:var(--border)}
+button.primary,a.primary{background:#e8592f;border-color:#e8592f;color:#fff}button.white{background:#26364e;color:#fff;border-color:#52627b}
+button.icon,.workflow{background:transparent}.sidebar nav button,.sidebar-bottom>button{background:transparent;border-color:transparent;color:#b4c1d5}.sidebar nav button.active{background:#f3693d20;color:#ffa17e}
+input,textarea,select{background:#101a2b;color:var(--ink);border-color:#43516a}input::placeholder,textarea::placeholder{color:#93a3b9;opacity:1}input[type=checkbox]{accent-color:var(--orange)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #ffac8c;outline-offset:3px}
+.pill,.badge,.avatar{background:#24334a;border-color:#40516b;color:#cfdaea}.badge.completed{background:#173e32;color:#8de0b5}.badge.failed,.error{background:#44272d;color:#ffb1b1}.badge.running,.badge.queued{background:#49391f;color:#f8d28d}
+.hero{background:linear-gradient(110deg,#302531,#292336 55%,#1a2b40)}.hero p{color:#c9b5ab}.hero-tag{color:#ffb38f}.eyebrow{color:#aebdd1}
+.stat-icon,.workflow>span,.step{background:#352b30;color:#ffb38f}.callout,.product-reference{background:#2c2526;border-color:#6a4839;color:#edc6ac}.budget,.system-grid>div,.verification-card pre{background:#101b2d}.budget .approval-notice,.provider-diagnostic{color:#edbc94}
+.dropzone{background:#142034;border-color:#52627b;color:#b6c5db}.preview-phone{background:linear-gradient(140deg,#243247,#17243a);border-color:#3c4b62;color:#b4c1d3}.progress-track{background:#34435a}
+.product-image,.product-card>.product-image{background:#1d293b}.product-reference>img{background:#1d293b}.template-art{background:#332c29;color:#dab390}.art-1{background:#253747;color:#aec8df}.art-2{background:#33293c;color:#d3b4dc}
+.verification-card,.eleven-settings{border-color:var(--border)}summary{color:#bdcbe0}.login-art p,.login-badges span{color:#afbed5}.toast{border-color:#6a4839;border-left-color:var(--orange)}

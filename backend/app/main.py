@@ -128,8 +128,11 @@ def update_product(id:str,p:Product):
 @app.delete('/api/products/{id}',dependencies=[Depends(auth)])
 def delete_product(id:str):
  with Session.begin() as s:
-  if s.scalar(select(func.count()).select_from(Job).where(Job.product_id==id)): raise HTTPException(409,'Product has projects; keep it for project history')
-  s.delete(get_record(s,id,'product'))
+  s.execute(text('BEGIN IMMEDIATE'))
+  r=get_record(s,id)
+  if r.kind not in ('product','archived_product'):raise HTTPException(404,'Not found')
+  # Jobs carry their own snapshots; retain the source and images for history.
+  r.kind='archived_product'
  return {'ok':True}
 @app.post('/api/products/csv/import',dependencies=[Depends(auth)])
 async def csv_import(file:UploadFile):
