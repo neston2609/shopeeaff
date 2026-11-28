@@ -76,3 +76,16 @@ test('helper is limited to active-tab reads and cannot send network requests',()
  assert.ok(!/document\.cookie|localStorage|chrome\.cookies|\bfetch\s*\(/.test(scripts));
  assert.deepEqual(productReferenceFromUrl(source),ids);
 });
+
+test('Import to Studio opens a review draft preserving the affiliate link without query data',async()=>{
+ const dom=page(readFileSync(new URL('../popup.html',import.meta.url),'utf8'),'https://extension.invalid/popup.html');
+ const payload={ok:true,type:'shopee_aff_browser_product',version:1,source_url:source,product_reference:ids,data:{name:'Fixture product'},fields:['name'],warnings:[]};
+ let destination='';globalThis.chrome={tabs:{query:async()=>[{id:1}],create:async({url})=>{destination=url}},scripting:{executeScript:async()=>[{result:payload}]}};
+ await import('../popup.mjs?transfer-test');document.getElementById('read').click();await new Promise(r=>setImmediate(r));
+ const affiliate='https://s.shopee.co.th/AAIrCm9rvZ?share_channel_code=6';
+ document.getElementById('affiliate').value='https://evil.example/';document.getElementById('studio').click();await new Promise(r=>setImmediate(r));assert.equal(destination,'');
+ document.getElementById('affiliate').value=affiliate;document.getElementById('studio').click();await new Promise(r=>setImmediate(r));
+ const target=new URL(destination);assert.equal(target.origin,'https://aff.pramool.bid');assert.equal(target.search,'');
+ const received=JSON.parse(decodeURIComponent(target.hash.slice('#browser-import='.length)));assert.equal(received.affiliate_url,affiliate);
+ assert.equal(validateBrowserImport(JSON.stringify(received),ids).data.name,'Fixture product');dom.window.close();delete globalThis.chrome;
+});

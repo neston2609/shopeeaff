@@ -53,3 +53,9 @@ Costs are configurable **estimates**, not billing reconciliation. Daily rolling 
 ## Operational limits
 
 No automatic Shopee publishing. No unauthorized scraping. Google availability depends on account permissions, enabled services, billing, selected region and model. Subtitles use scene-level timing, not word-aligned transcription. Creative AI output always requires human product-accuracy review. Mock output and all live verification limits must remain visibly labeled.
+
+Video prompts: Templates & Styles now contains ten editable creative prompts plus custom prompt creation. Studio snapshots the chosen name and instructions; subsequent library edits do not change existing jobs. Prompt changes clear the storyboard and spending approval and require a fresh estimate. Google storyboard generation receives the instructions; visual prompts are passed to Veo through the existing approved pipeline. No live AI calls are required to manage prompts.
+
+Media Library: Delete from Library archives the project, retains its files, and offers Undo Removal in the current session. Active jobs must be cancelled before archive. Repeated archive requests preserve the original status for recovery.
+
+Chrome helper v1.1 adds Import to Studio. Read the product, enter the original affiliate link, and open a new Studio review draft without copying JSON. The app resolves and matches product IDs before Apply. No Shopee login data is transferred. See browser-extension/README.md.

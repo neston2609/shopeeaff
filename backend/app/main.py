@@ -168,7 +168,7 @@ def image(name:str):
 def analyze(p:Project):
  with Session() as s: product=payload(get_record(s,p.product_id,'product'))
  if p.provider=='google':raise HTTPException(409,'Create and approve a Google project to run paid content analysis')
- return providers.mock_brief(product,p.duration,p.style).model_dump()
+ return providers.mock_brief(product,p.duration,p.style,p.prompt_instructions).model_dump()
 @app.get('/api/jobs',dependencies=[Depends(auth)])
 def jobs():
  with Session() as s:return [job_json(j) for j in s.scalars(select(Job).where(Job.status!='archived').order_by(Job.created.desc())).all()]
@@ -212,7 +212,7 @@ def create_job(p:Project):
    if cost+used>budget:raise HTTPException(422,'Daily or monthly budget exceeded')
   data=p.model_dump();data['reserved_cost']=cost;data['pricing_snapshot']=c.model_dump();data['product_snapshot']=product
   if elevenlabs.selected(data):data['voice_snapshot']=elevenlabs.config().model_dump()
-  if p.provider!='google' and not p.brief:data['brief']=providers.mock_brief(product,p.duration,p.style).model_dump()
+  if p.provider!='google' and not p.brief:data['brief']=providers.mock_brief(product,p.duration,p.style,p.prompt_instructions).model_dump()
   j=Job(id=uid(),product_id=p.product_id,status='draft',stage='Review storyboard / upload assets',data=json.dumps(data,ensure_ascii=False));s.add(j);s.flush()
   if p.regenerate_source:
    source=get_job(s,p.regenerate_source);old=json.loads(source.data)
@@ -231,6 +231,7 @@ def create_job(p:Project):
 def archive_job(id:str):
  with Session.begin() as s:
   j=get_job(s,id)
+  if j.status=='archived':return {'ok':True,'restore':f'/api/jobs/{id}/restore'}
   if j.status in ['running','queued']:raise HTTPException(409,'Cancel active job first')
   data=json.loads(j.data);data['previous_status']=j.status;j.data=json.dumps(data,ensure_ascii=False);j.status='archived'
  return {'ok':True,'restore':f'/api/jobs/{id}/restore'}
@@ -416,6 +417,25 @@ async def defaults(request:Request):
  body=await request.json()
  if len(json.dumps(body))>10000:raise HTTPException(422)
  set_setting('defaults',body);return {'ok':True}
+@app.get('/api/prompts',dependencies=[Depends(auth)])
+def video_prompts():
+ from .prompts import list_prompts
+ with Session() as s:return list_prompts(s)
+@app.post('/api/prompts',dependencies=[Depends(auth)])
+def add_video_prompt(body:VideoPrompt):
+ id=uid()
+ with Session.begin() as s:s.add(Record(id='prompt:'+id,kind='video_prompt',data=body.model_dump_json()))
+ return {'id':id,**body.model_dump()}
+@app.put('/api/prompts/{id}',dependencies=[Depends(auth)])
+def edit_video_prompt(id:str,body:VideoPrompt):
+ from .prompts import list_prompts
+ with Session.begin() as s:
+  s.execute(text('BEGIN IMMEDIATE'))
+  if not any(p['id']==id for p in list_prompts(s)):raise HTTPException(404,'Prompt not found')
+  r=s.get(Record,'prompt:'+id)
+  if r:r.data=body.model_dump_json()
+  else:s.add(Record(id='prompt:'+id,kind='video_prompt',data=body.model_dump_json()))
+ return {'id':id,**body.model_dump()}
 @app.get('/api/templates',dependencies=[Depends(auth)])
 def templates():
  presets=['Problem → Solution','Product Review','Quick Sales Promotion','Lifestyle Video','Premium Product Showcase','Product Demonstration','Educational Product Explanation']

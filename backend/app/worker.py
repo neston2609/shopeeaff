@@ -28,7 +28,9 @@ def pipeline(id):
    op=s.get(Operation,id+':text')
    if op:raise ValueError('Content request needs reconciliation; no automatic paid resubmission')
    s.add(Operation(id=id+':text',job_id=id,state='intent',cost=data['pricing_snapshot']['text_reserve']))
-  brief=providers.generate_brief(product,data['duration'],data['style']);data['brief']=brief.model_dump();save_data(id,data)
+  args=(product,data['duration'],data['style'])
+  brief=providers.generate_brief(*args,instructions=data['prompt_instructions']) if data.get('prompt_instructions') else providers.generate_brief(*args)
+  data['brief']=brief.model_dump();save_data(id,data)
   with Session.begin() as s:s.get(Operation,id+':text').state='done'
  scenes=data['brief']['scenes']
  if len(scenes)!=__import__('math').ceil(data['duration']/8):raise ValueError('Storyboard scene count does not match approved estimate')

@@ -10,3 +10,7 @@
 This extension uses only temporary `activeTab` and `scripting` permissions. It has no host permissions, background task, cookies permission, history permission or network access. It does not read login fields, passwords, cookies or browser storage. It does not sign in, solve verification challenges, select variants, purchase anything, or change the Shopee page. Product images are not imported. Prices absent from the product markup remain blank; coupon and related-product prices are not used.
 
 The app checks the exported product IDs against the resolved shortlink before applying fields. Your viewer/affiliate shortlink, including all query parameters, is never replaced by the source product URL. This tool copies the product information the site displays; it does not independently verify seller claims.
+
+## Direct import (v1.1)
+After Read This Product, paste the original affiliate shortlink in Original Shopee / affiliate link and click Import to Studio. Studio opens a new tab; sign in if needed. It resolves the original link and checks the shop/item IDs before showing a review. Click Apply Product Information and Save Product. The original affiliate URL, including query parameters, is retained.
+The transfer uses a URL fragment, not an HTTP query. Studio clears it once signed in. No Shopee password, cookies or history are exported. No additional extension permissions. Copy/download remain available. Reload the extension from chrome://extensions after replacing its files with v1.1.

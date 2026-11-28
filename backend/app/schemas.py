@@ -52,7 +52,18 @@ class Brief(BaseModel):
  caption:str
  hashtags:list[str]
  scenes:list[Scene]=Field(min_length=1,max_length=15)
+class VideoPrompt(BaseModel):
+ name:str=Field(min_length=1,max_length=200)
+ instructions:str=Field(min_length=1,max_length=2000)
+ @field_validator('name','instructions')
+ @classmethod
+ def nonempty(cls,v):
+  if not v.strip():raise ValueError('Enter a name and prompt instructions')
+  return v.strip()
 class Project(BaseModel):
+ prompt_id:str=Field(default='',max_length=100)
+ prompt_name:str=Field(default='',max_length=200)
+ prompt_instructions:str=Field(default='',max_length=2000)
  product_id:str
  provider:Literal['mock','google','manual']='mock'
  duration:Literal[15,20,30,45,60]=30
