@@ -1,5 +1,5 @@
 """Download only selected public Shopee CDN images; never forward browser cookies."""
-import io,time,re
+import io,time,re,http.client
 from urllib.parse import urlsplit,urljoin
 from PIL import Image
 from .product_fetch import FetchFailure,public_addresses,PinnedHTTPS
@@ -34,6 +34,7 @@ def download(value,deadline):
     raw.extend(part)
     if len(raw)>LIMIT:raise FetchFailure('Product image exceeds 12 MB')
    return normalize(bytes(raw))
+  except (OSError,http.client.HTTPException):raise FetchFailure('Could not download the product image. Try again or upload it manually.') from None
   finally:connection.close()
  raise FetchFailure('Too many image redirects')
 
