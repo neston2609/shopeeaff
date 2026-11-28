@@ -75,7 +75,7 @@ def narration(folder,scenes,settings,speech):
      if use_eleven:
       if not settings.get('approved') or settings.get('approval',{}).get('voice_fingerprint')!=elevenlabs.fingerprint():raise elevenlabs.SpeechFailure('configuration')
       used=sum(o.cost for o in s.scalars(select(Operation).where(Operation.job_id==folder.name)).all())
-      if used+cost>settings.get('approved_budget',0):raise elevenlabs.SpeechFailure('configuration')
+      if settings.get('approval',{}).get('budget_mode')!='unlimited' and used+cost>settings.get('approved_budget',0):raise elevenlabs.SpeechFailure('configuration')
      s.add(Operation(id=key,job_id=folder.name,state='intent',cost=cost))
     if use_eleven:
      try:elevenlabs.speech(scene['narration'],src,settings.get('elevenlabs_voice_id') or elevenlabs.config().voice_id,settings['speed'])

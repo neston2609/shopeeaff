@@ -59,3 +59,7 @@ Video prompts: Templates & Styles now contains ten editable creative prompts plu
 Media Library: Delete from Library archives the project, retains its files, and offers Undo Removal in the current session. Active jobs must be cancelled before archive. Repeated archive requests preserve the original status for recovery.
 
 Chrome helper v1.1 adds Import to Studio. Read the product, enter the original affiliate link, and open a new Studio review draft without copying JSON. The app resolves and matches product IDs before Apply. No Shopee login data is transferred. See browser-extension/README.md.
+
+Unlimited project spending is an administrator-controlled ProviderConfig setting. When enabled, Studio obtains and binds a server quote automatically without a separate budget checkbox. New projects record an unlimited approval snapshot; per-project/day/month application caps do not apply to them. Provider billing and quotas remain external. Quotes, configuration checks, request keys and at-most-once provider submissions remain mandatory for paid jobs. Voice previews retain their separate approval flow.
+
+Chrome reader v1.2 includes selectable public product images. The authenticated import endpoint checks CDN URL, public DNS, TLS, redirects, content type, dimensions, byte limits and user rights acknowledgement; stored imports are idempotent. Original affiliate links are never replaced. Completed and draft jobs can also be removed directly from Video Jobs, with Undo.

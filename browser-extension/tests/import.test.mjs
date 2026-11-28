@@ -89,3 +89,10 @@ test('Import to Studio opens a review draft preserving the affiliate link withou
  const received=JSON.parse(decodeURIComponent(target.hash.slice('#browser-import='.length)));assert.equal(received.affiliate_url,affiliate);
  assert.equal(validateBrowserImport(JSON.stringify(received),ids).data.name,'Fixture product');dom.window.close();delete globalThis.chrome;
 });
+
+test('extracts main product images and Studio drops untrusted image URLs',()=>{
+ const dom=page(fixture('<img width="600" src="https://down-th.img.susercontent.com/file/main"><img width="20" src="https://down-th.img.susercontent.com/file/avatar"><img width="600" src="https://evil.example/file/tracker">'));
+ const payload=extractProduct();assert.deepEqual(payload.image_urls,['https://down-th.img.susercontent.com/file/main']);
+ payload.image_urls.push('https://evil.example/file/x','http://shopee.co.th/file/x','https://shopee.co.th/buyer/login');
+ assert.deepEqual(validateBrowserImport(JSON.stringify(payload),ids).image_urls,['https://down-th.img.susercontent.com/file/main']);dom.window.close();
+});

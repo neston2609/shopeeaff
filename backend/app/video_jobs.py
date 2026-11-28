@@ -18,7 +18,7 @@ def generate_scene(job_id,index,scene,path,image,progress,stop):
   if new:
    cost=8*data['pricing_snapshot']['video_rate']
    used=sum(o.cost for o in s.scalars(select(Operation).where(Operation.job_id==job_id)).all())
-   if used+cost>data['approved_budget']:raise GoogleFailure('configuration')
+   if (approval or {}).get('budget_mode')!='unlimited' and used+cost>data['approved_budget']:raise GoogleFailure('configuration')
    s.add(Operation(id=key,job_id=job_id,state='intent',cost=cost));name=None
   else:
    name=op.name

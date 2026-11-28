@@ -14,3 +14,6 @@ The app checks the exported product IDs against the resolved shortlink before ap
 ## Direct import (v1.1)
 After Read This Product, paste the original affiliate shortlink in Original Shopee / affiliate link and click Import to Studio. Studio opens a new tab; sign in if needed. It resolves the original link and checks the shop/item IDs before showing a review. Click Apply Product Information and Save Product. The original affiliate URL, including query parameters, is retained.
 The transfer uses a URL fragment, not an HTTP query. Studio clears it once signed in. No Shopee password, cookies or history are exported. No additional extension permissions. Copy/download remain available. Reload the extension from chrome://extensions after replacing its files with v1.1.
+
+## Images (v1.2)
+The reader includes up to eight public main-product image URLs from matching Product metadata or the displayed product gallery. Studio validates these URLs and lets you select images after Apply Product Information. Save the product, confirm you have permission to use the selected images, and choose Import Selected Images. Public CDN downloads use no Shopee credentials. If Shopee restricts an image, upload it manually. The affiliate shortlink remains unchanged.

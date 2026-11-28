@@ -39,9 +39,10 @@ def validate_quote(s,p,c,product):
  if value['expires_at']<time.time():raise HTTPException(409,'Cost quote expired; request a new estimate and approve again')
  if value['input_digest']!=input_digest(p) or value['config']!=c.model_dump() or value['fingerprint']!=fingerprint() or value['product_digest']!=hashlib.sha256(product.data.encode()).hexdigest():raise HTTPException(409,'Settings, credentials, storyboard or product changed; request a new estimate and approve again')
  if elevenlabs.selected(p.model_dump()) and value.get('voice_fingerprint')!=elevenlabs.fingerprint():raise HTTPException(409,'ElevenLabs key or settings changed; get a new estimate and approve again')
- if not p.approved or p.approved_budget<value['estimate']:raise HTTPException(422,'Explicit cost approval and sufficient budget required')
+ if not c.unlimited_budget and (not p.approved or p.approved_budget<value['estimate']):raise HTTPException(422,'Explicit cost approval and sufficient budget required')
  return row,value
 def approve_job(s,j,p,c,quote_row,quote_value):
  data=json.loads(j.data);quote_value['job_id']=j.id;quote_row.data=json.dumps(quote_value)
  data['approval']={'approved_at':time.time(),'limit_usd':p.approved_budget,'estimate_usd':quote_value['estimate'],'quote_id':p.quote_id,'model':c.video_model,'region':c.location,'fingerprint':quote_value['fingerprint'],'voice_fingerprint':quote_value.get('voice_fingerprint'),'notice':NOTICE}
+ if c.unlimited_budget:data['approval'].update(budget_mode='unlimited',limit_usd=None,notice='Unlimited application spending enabled by the administrator. Provider billing, credits and quotas still apply.')
  j.data=json.dumps(data,ensure_ascii=False)

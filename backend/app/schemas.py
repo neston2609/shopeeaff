@@ -3,6 +3,9 @@ from typing import Literal
 from urllib.parse import urlparse
 class ProductFetchRequest(BaseModel):
  url:str=Field(min_length=1,max_length=2000)
+class ProductImageImport(BaseModel):
+ urls:list[str]=Field(min_length=1,max_length=8)
+ authorized:bool=False
 
 class Product(BaseModel):
  name:str=Field(min_length=1,max_length=200)
@@ -101,6 +104,7 @@ class VoicePreview(BaseModel):
  approved_budget:float=Field(default=0,ge=0,le=10)
  request_id:str=Field(min_length=16,max_length=80,pattern=r'^[a-zA-Z0-9_-]+$')
 class ProviderConfig(BaseModel):
+ unlimited_budget:bool=False
  auth_method:Literal['service_account','adc']='service_account'
  project:str=Field(default='',max_length=200,pattern=r'^[a-zA-Z0-9._:-]*$')
  location:str=Field(default='us-central1',pattern=r'^[a-z0-9-]+$')

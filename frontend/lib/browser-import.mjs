@@ -29,5 +29,6 @@ export function validateBrowserImport(text,expected){
   data.price=payload.data.price;
  }
  const warnings=Array.isArray(payload.warnings)?payload.warnings.filter(v=>typeof v==='string').slice(0,6).map(v=>v.slice(0,400)):[];
- return {data,fields:Object.keys(data),warnings,source_url:payload.source_url};
+ const image_urls=Array.isArray(payload.image_urls)?[...new Set(payload.image_urls.filter(value=>{try{const u=new URL(value);return typeof value==='string'&&value.length<=2000&&u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&['susercontent.com','shopee.co.th','shopee.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h))&&u.pathname.startsWith('/file/')}catch{return false}}))].slice(0,8):[];
+ return {data,fields:Object.keys(data),warnings,source_url:payload.source_url,image_urls};
 }

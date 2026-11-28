@@ -91,6 +91,11 @@ export function extractProduct(){
  }
  if(data.price===undefined)warnings.push('No unambiguous product price was available. Enter and verify the price manually.');
  if(!data.description)warnings.push('No product description was displayed. Expand the description and read the page again if needed.');
- warnings.push('Review all product claims, price and variant before saving. Images are not imported.');
- return {ok:true,type:'shopee_aff_browser_product',version:1,source_url:`https://shopee.co.th/product/${ids.shop_id}/${ids.item_id}`,product_reference:ids,data,fields:Object.keys(data),warnings,captured_at:new Date().toISOString()};
+ const image_urls=[];
+ const addImage=value=>{try{const u=new URL(typeof value==='object'?value?.url:value,location.href);if(u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&['susercontent.com','shopee.co.th','shopee.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h))&&u.pathname.startsWith('/file/')&&u.href.length<=2000&&!image_urls.includes(u.href)&&image_urls.length<8)image_urls.push(u.href)}catch{}};
+ if(schema?.image)(Array.isArray(schema.image)?schema.image:[schema.image]).forEach(addImage);
+ const gallery=heading.closest('[itemtype*="Product"],[class*="product-briefing"]')||heading.closest('section');
+ Array.from(gallery?.querySelectorAll('img')||[]).filter(visible).filter(img=>(img.naturalWidth||img.width)>=200).forEach(img=>addImage(img.currentSrc||img.src));
+ warnings.push('Review all product claims, price and variant before saving. Select only product images you are authorized to use.');
+ return {ok:true,type:'shopee_aff_browser_product',version:1,source_url:`https://shopee.co.th/product/${ids.shop_id}/${ids.item_id}`,product_reference:ids,image_urls,data,fields:Object.keys(data),warnings,captured_at:new Date().toISOString()};
 }

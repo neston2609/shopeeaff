@@ -161,6 +161,37 @@ async def upload_image(id:str,file:UploadFile):
   if len(p.get('images',[]))>=20:raise HTTPException(422,'Maximum 20 images')
   name=uid()+'.jpg';(STORAGE/'uploads').mkdir(exist_ok=True);im.save(STORAGE/'uploads'/name,'JPEG',quality=92)
   p.setdefault('images',[]).append(name);r.data=json.dumps(p,ensure_ascii=False);return payload(r)
+@app.post('/api/products/{id}/import-images',dependencies=[Depends(auth)])
+def import_product_images(id:str,body:ProductImageImport):
+ from . import product_images
+ if not body.authorized:raise HTTPException(422,'Confirm you are authorized to use the selected product images')
+ urls=list(dict.fromkeys(body.urls))
+ with Session() as s:get_record(s,id,'product')
+ try:
+  for url in urls:product_images.validate_url(url)
+  deadline=time.monotonic()+30
+  downloaded=[(url,product_images.download(url,deadline)) for url in urls]
+ except product_fetch.FetchFailure as error:raise HTTPException(422,str(error)) from None
+ saved=[]
+ try:
+  with Session.begin() as s:
+   s.execute(text('BEGIN IMMEDIATE'));r=get_record(s,id,'product');p=json.loads(r.data)
+   images=p.setdefault('images',[]);pending=[]
+   for url,raw in downloaded:
+    key='product-image-import:'+id+':'+hashlib.sha256(url.encode()).hexdigest();old=s.get(Record,key)
+    if old and json.loads(old.data).get('name') in images:continue
+    pending.append((key,old,raw))
+   if len(images)+len(pending)>20:raise HTTPException(422,'Maximum 20 product images')
+   (STORAGE/'uploads').mkdir(exist_ok=True)
+   for key,old,raw in pending:
+    name=uid()+'.jpg';path=STORAGE/'uploads'/name;path.write_bytes(raw);saved.append(path);images.append(name)
+    if old:old.data=json.dumps({'name':name})
+    else:s.add(Record(id=key,kind='product_image_import',data=json.dumps({'name':name})))
+   r.data=json.dumps(p,ensure_ascii=False);result=payload(r)
+  return result
+ except Exception:
+  for path in saved:path.unlink(missing_ok=True)
+  raise
 @app.get('/api/images/{name}',dependencies=[Depends(auth)])
 def image(name:str):
  if not __import__('re').fullmatch(r'[a-f0-9]{32}\.jpg',name):raise HTTPException(404)
@@ -185,8 +216,8 @@ def estimate_api(p:Project):return budgets.quote(p,providers.config())
 @app.post('/api/jobs',dependencies=[Depends(auth)])
 def create_job(p:Project):
  cost=estimate(p);c=providers.config()
- if not p.approved or cost>p.approved_budget:raise HTTPException(422,'Explicit approval and sufficient budget required')
- if budgets.requires_quote(p) and cost>c.max_video:raise HTTPException(422,'Per-video budget exceeded')
+ if not c.unlimited_budget and (not p.approved or cost>p.approved_budget):raise HTTPException(422,'Explicit approval and sufficient budget required')
+ if not c.unlimited_budget and budgets.requires_quote(p) and cost>c.max_video:raise HTTPException(422,'Per-video budget exceeded')
  if p.brief and len(p.brief.scenes)!=__import__('math').ceil(p.duration/8):raise HTTPException(422,'Storyboard scene count must match target duration')
  with Session.begin() as s:
   s.execute(text('BEGIN IMMEDIATE'));product=payload(get_record(s,p.product_id,'product'))
@@ -212,8 +243,9 @@ def create_job(p:Project):
   now=time.time()
   for period,budget in [(86400,c.daily_budget),(86400*31,c.monthly_budget)]:
    used=sum(json.loads(j.data).get('reserved_cost',0) for j in all_jobs if j.created>=now-period)+sum(json.loads(r.data).get('estimated_cost',0) for r in previews if r.created>=now-period)
-   if cost+used>budget:raise HTTPException(422,'Daily or monthly budget exceeded')
+   if not c.unlimited_budget and cost+used>budget:raise HTTPException(422,'Daily or monthly budget exceeded')
   data=p.model_dump();data['reserved_cost']=cost;data['pricing_snapshot']=c.model_dump();data['product_snapshot']=product
+  if c.unlimited_budget:data.update(approved=True,approved_budget=cost)
   if elevenlabs.selected(data):data['voice_snapshot']=elevenlabs.config().model_dump()
   if p.provider!='google' and not p.brief:data['brief']=providers.mock_brief(product,p.duration,p.style,p.prompt_instructions).model_dump()
   j=Job(id=uid(),product_id=p.product_id,status='draft',stage='Review storyboard / upload assets',data=json.dumps(data,ensure_ascii=False));s.add(j);s.flush()
