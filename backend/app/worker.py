@@ -49,8 +49,8 @@ def pipeline(id):
   else:
    from .video_jobs import generate_scene
    generate_scene(id,i,scene,path,image if data['accuracy'] else None,update,stop)
- update(id,'Generating narration (mock uses silence unless uploaded)',72)
- media.narration(folder,scenes,data,providers.speech)
+ update(id,'Preparing narration from the selected voice provider',72)
+ data['audio']=media.narration(folder,scenes,data,providers.speech)
  update(id,'Composing vertical MP4 and Thai subtitles',82)
  info=media.compose(folder,scenes,data,product)
  update(id,'Validating and packaging export',95)

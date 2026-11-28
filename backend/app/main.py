@@ -30,7 +30,10 @@ def get_record(s,id,kind=None):
  return r
 def job_json(j):
  with Session() as s:operations=[{'id':o.id,'state':o.state,'operation_name':o.name,'estimated_cost_usd':o.cost} for o in s.scalars(select(Operation).where(Operation.job_id==j.id)).all()]
- return {**json.loads(j.data),'id':j.id,'product_id':j.product_id,'status':j.status,'progress':j.progress,'stage':j.stage,'error':j.error,'created':j.created,'updated':j.updated,'operations':operations}
+ data=json.loads(j.data)
+ if not data.get('audio') and j.status=='completed' and not (STORAGE/'jobs'/j.id/'uploaded-narration').exists() and (not data.get('narration') or data.get('narration_provider')=='silent' or (data.get('provider')!='google' and data.get('narration_provider','auto')=='auto')):
+  data['audio']={'speech_generated':False,'source':'silent','warning':'This video has no spoken narration. Automatic narration in Mock/Flow uses silence. Select ElevenLabs or upload narration for a new version.'+(' The background sound is a synthesized ambient tone.' if data.get('music') else '')}
+ return {**data,'id':j.id,'product_id':j.product_id,'status':j.status,'progress':j.progress,'stage':j.stage,'error':j.error,'created':j.created,'updated':j.updated,'operations':operations}
 def get_job(s,id):
  j=s.get(Job,id)
  if not j: raise HTTPException(404,'Job not found')

@@ -95,10 +95,12 @@ def narration(folder,scenes,settings,speech):
   run(['ffmpeg','-y','-i',str(folder/'uploaded-narration'),'-af','apad','-t',str(settings['duration']),'-ar','44100','-ac','2',str(folder/'narration.wav')])
  else:
   run(['ffmpeg','-y','-f','concat','-safe','1','-i',str(folder/'audio.txt'),'-c:a','pcm_s16le',str(folder/'narration.wav')])
- if settings.get('music'):
+ has_speech=(folder/'uploaded-narration').exists() or bool(settings.get('narration') and (use_google or use_eleven))
+ if settings.get('music') and has_speech:
   # Original locally synthesized ambient tone; no third-party music licensing dependency.
   run(['ffmpeg','-y','-i',str(folder/'narration.wav'),'-f','lavfi','-i','sine=frequency=220:sample_rate=44100','-filter_complex','[1:a]volume=0.015[m];[0:a][m]amix=inputs=2:duration=first','-t',str(settings['duration']),str(folder/'mixed.wav')])
   os.replace(folder/'mixed.wav',folder/'narration.wav')
+ return {'speech_generated':has_speech,'source':'uploaded' if (folder/'uploaded-narration').exists() else ('elevenlabs' if use_eleven and has_speech else ('google' if use_google and has_speech else 'silent')),'ambient_applied':bool(settings.get('music') and has_speech),'warning':'' if has_speech else 'No spoken narration was generated. Select ElevenLabs, Google TTS with Google video, or upload narration. Ambient tone was skipped.'}
 def export(folder,product,job):
  brief=job['brief']
  (folder/'caption.txt').write_text(brief['caption'],encoding='utf-8')
