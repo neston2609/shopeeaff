@@ -298,7 +298,7 @@ def action(id:str,action:str):
   elif action in ['retry','resume']:
    if j.status not in ['failed','cancelled']:raise HTTPException(409,'Job must be failed or cancelled')
    uncertain=s.scalars(select(Operation).where(Operation.job_id==id,Operation.state.in_(['intent','submission_uncertain','rejected','failed']))).all()
-   if uncertain:raise HTTPException(409,'Uncertain paid submission. Reconcile Google operation before resuming; automatic resubmission is blocked')
+   if uncertain:raise HTTPException(409,'Uncertain paid submission. Check the originating provider and saved assets before resuming; automatic resubmission is blocked')
    j.status='queued';j.error='';j.stage='Resuming existing assets'
    data=json.loads(j.data);data.pop('last_error',None);j.data=json.dumps(data,ensure_ascii=False)
   elif action=='duplicate':

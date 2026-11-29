@@ -1,6 +1,26 @@
 import subprocess,json,zipfile,math,os
 from pathlib import Path
 
+class ProcessingFailure(Exception):
+ category='processing'
+ def __init__(self,message='Local media processing failed. Saved audio and video files were retained. No automatic provider resubmission was made.'):
+  super().__init__(message)
+ def public(self):return {'provider':'application','category':self.category,'message':str(self),'submission_uncertain':False}
+
+class NarrationTimingFailure(ProcessingFailure):
+ category='audio_timing'
+
+def narration_filter(length,slot,index):
+ if not math.isfinite(length) or length<=0:raise ProcessingFailure('Saved narration has an invalid duration.')
+ if length<=slot:return 'apad',1.0
+ tempo=length/max(.1,slot-.15)
+ if tempo>2.5:raise NarrationTimingFailure(f'Scene {index+1} narration is {length:.1f}s, but its video slot is {slot:.1f}s. Shorten this scene script or increase the target duration. The saved audio is retained; this is not a provider failure.')
+ # Chain factors <=2 to avoid the sample-skipping behavior of higher atempo values.
+ factors=[];remaining=tempo
+ while remaining>2:factors.append('atempo=2');remaining/=2
+ factors.append(f'atempo={remaining:.8f}')
+ return ','.join(factors)+',apad',tempo
+
 def run(args):
  r=subprocess.run(args,capture_output=True,timeout=900)
  if r.returncode: raise RuntimeError(r.stderr.decode(errors='replace')[-2500:])
@@ -56,8 +76,11 @@ def narration(folder,scenes,settings,speech):
  from . import elevenlabs
  use_eleven=elevenlabs.selected(settings)
  use_google=settings['provider']=='google' and settings.get('narration_provider','auto')=='auto'
+ adjustments=[]
  # Pad each scene narration to its exact scene boundary before concatenation.
  for i,scene in enumerate(scenes):
+  slot=min(8,settings['duration']-i*8)
+  audio_filter='apad'
   src=folder/f'voice-{i}.mp3'
   uploaded=folder/'uploaded-narration'
   if (use_google or use_eleven) and settings['narration'] and not uploaded.exists():
@@ -86,10 +109,11 @@ def narration(folder,scenes,settings,speech):
     else:speech(scene['narration'],src,settings['voice'],settings['speed'])
     with Session.begin() as s:s.get(Operation,key).state='done'
    length=float(probe(src)['format']['duration'])
-   if length>8: raise ValueError(f'Scene {i+1} narration exceeds 8 seconds; shorten script or increase speaking speed')
+   audio_filter,tempo=narration_filter(length,slot,i)
+   if tempo>1:adjustments.append({'scene':i+1,'original_seconds':length,'slot_seconds':slot,'tempo':round(tempo,4)})
    inputs=['-i',str(src)]
   else: inputs=['-f','lavfi','-i','anullsrc=r=44100:cl=stereo']
-  run(['ffmpeg','-y',*inputs,'-af','apad','-t','8','-ar','44100','-ac','2',str(folder/f'voice-{i}.wav')])
+  run(['ffmpeg','-y',*inputs,'-af',audio_filter,'-t',str(slot),'-ar','44100','-ac','2',str(folder/f'voice-{i}.wav')])
  (folder/'audio.txt').write_text(''.join(f"file 'voice-{i}.wav'\n" for i in range(len(scenes))))
  if (folder/'uploaded-narration').exists():
   run(['ffmpeg','-y','-i',str(folder/'uploaded-narration'),'-af','apad','-t',str(settings['duration']),'-ar','44100','-ac','2',str(folder/'narration.wav')])
@@ -100,7 +124,7 @@ def narration(folder,scenes,settings,speech):
   # Original locally synthesized ambient tone; no third-party music licensing dependency.
   run(['ffmpeg','-y','-i',str(folder/'narration.wav'),'-f','lavfi','-i','sine=frequency=220:sample_rate=44100','-filter_complex','[1:a]volume=0.015[m];[0:a][m]amix=inputs=2:duration=first','-t',str(settings['duration']),str(folder/'mixed.wav')])
   os.replace(folder/'mixed.wav',folder/'narration.wav')
- return {'speech_generated':has_speech,'source':'uploaded' if (folder/'uploaded-narration').exists() else ('elevenlabs' if use_eleven and has_speech else ('google' if use_google and has_speech else 'silent')),'ambient_applied':bool(settings.get('music') and has_speech),'warning':'' if has_speech else 'No spoken narration was generated. Select ElevenLabs, Google TTS with Google video, or upload narration. Ambient tone was skipped.'}
+ return {'speech_generated':has_speech,'source':'uploaded' if (folder/'uploaded-narration').exists() else ('elevenlabs' if use_eleven and has_speech else ('google' if use_google and has_speech else 'silent')),'ambient_applied':bool(settings.get('music') and has_speech),'timing_adjustments':adjustments,'warning':('Narration was sped up locally to fit the video scenes. Shorter scripts will sound more natural.' if adjustments else '') if has_speech else 'No spoken narration was generated. Select ElevenLabs, Google TTS with Google video, or upload narration. Ambient tone was skipped.'}
 def export(folder,product,job):
  brief=job['brief']
  (folder/'caption.txt').write_text(brief['caption'],encoding='utf-8')

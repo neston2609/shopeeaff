@@ -4,6 +4,12 @@ from .db import *
 from . import providers,media,elevenlabs
 stop=threading.Event()
 logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
+
+def classify_job_error(error,is_google,is_eleven):
+ from .google_errors import classify
+ if isinstance(error,(elevenlabs.SpeechFailure,media.ProcessingFailure)):return error
+ if is_eleven and not is_google:return media.ProcessingFailure()
+ return classify(error) if is_google else None
 def update(id,stage,progress):
  with Session.begin() as s:
   j=s.get(Job,id)
@@ -88,7 +94,7 @@ def main():
    from .google_errors import classify
    with Session() as s:
     failed_data=json.loads(s.get(Job,id).data);is_google=failed_data.get('provider')=='google';is_eleven=elevenlabs.selected(failed_data)
-   safe=e if isinstance(e,elevenlabs.SpeechFailure) else (elevenlabs.failure(e) if is_eleven and not is_google else (classify(e) if is_google else None))
+   safe=classify_job_error(e,is_google,is_eleven)
    logging.warning('Job %s failed: %s',id,safe.category if safe else type(e).__name__)
    with Session.begin() as s:
     j=s.get(Job,id)
