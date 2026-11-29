@@ -15,6 +15,7 @@ def test_mock_silent_narration_never_adds_ambient_hum(tmp_path,monkeypatch):
 
 def test_uploaded_narration_remains_available_with_ambient_disabled(tmp_path,monkeypatch):
  (tmp_path/'uploaded-narration').write_bytes(b'fixture')
+ monkeypatch.setattr(media,'probe',lambda path:{'format':{'duration':'8'}})
  calls=[];monkeypatch.setattr(media,'run',lambda args:calls.append(args))
  result=media.narration(tmp_path,[{'narration':'Text'}],{'provider':'mock','narration_provider':'uploaded','narration':True,'music':False,'duration':8},lambda *args:None)
  assert result['source']=='uploaded' and result['speech_generated'] is True

@@ -60,7 +60,7 @@ def pipeline(id):
  update(id,'Composing vertical MP4 and Thai subtitles',82)
  info=media.compose(folder,scenes,data,product)
  update(id,'Validating and packaging export',95)
- data['media']={'duration':float(info['format']['duration']),'mock':data['provider']=='mock'};data['accuracy_review_required']=True
+ data['media']={'duration':float(info['format']['duration']),'requested_duration':data['duration'],'timing_mode':'audio_first','mock':data['provider']=='mock'};data['accuracy_review_required']=True
  media.export(folder,product,data);save_data(id,data)
  with Session.begin() as s:
   j=s.get(Job,id)
